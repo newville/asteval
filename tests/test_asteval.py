@@ -1234,6 +1234,14 @@ def test_safe_funcs(nested):
     check_error(interp, None)
     interp("1<<1001")
     check_error(interp, 'RuntimeError')
+    interp("'%5d' % 3")
+    check_error(interp, None)
+    interp("'%2000000d' % 0")
+    check_error(interp, 'RuntimeError')
+    interp("'%.2000000f' % 0.0")
+    check_error(interp, 'RuntimeError')
+    interp("'%*d' % (2000000, 0)")
+    check_error(interp, 'RuntimeError')
 
 @pytest.mark.parametrize("nested", [False, True])
 def test_safe__numpyfuncs(nested):
