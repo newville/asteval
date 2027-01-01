@@ -1006,6 +1006,45 @@ def test_tryelsefinally(nested):
     isvalue(interp, "clean", True)
 
 @pytest.mark.parametrize("nested", [False, True])
+def test_tryfinally_exit_paths(nested):
+    # finally must run on break, continue, return, and unhandled error
+    interp = make_interpreter(nested_symtable=nested)
+    interp(textwrap.dedent("""
+            log = []
+            for i in range(3):
+                try:
+                    break
+                finally:
+                    log.append('break')
+            for i in range(2):
+                try:
+                    continue
+                finally:
+                    log.append(i)
+            def f():
+                try:
+                    return 7
+                finally:
+                    log.append('return')
+            val = f()
+            """))
+    isvalue(interp, 'log', ['break', 0, 1, 'return'])
+    isvalue(interp, 'val', 7)
+
+    interp = make_interpreter(nested_symtable=nested)
+    interp(textwrap.dedent("""
+            log = []
+            try:
+                x = 1/0
+            except KeyError:
+                log.append('handler')
+            finally:
+                log.append('finally')
+            """))
+    isvalue(interp, 'log', ['finally'])
+    check_error(interp, 'ZeroDivisionError')
+
+@pytest.mark.parametrize("nested", [False, True])
 def test_function1(nested):
     """test function definition and running"""
     interp = make_interpreter(nested_symtable=nested)

@@ -910,9 +910,22 @@ class Interpreter:
             for tnode in node.orelse:
                 self.run(tnode)
 
-        if hasattr(node, 'finalbody'):
+        if hasattr(node, 'finalbody') and len(node.finalbody) > 0:
+            # finally must run on every exit path, but run() short-circuits
+            # while an error, return value, or break/continue is pending.
+            # Clear that state while the finalbody runs, then restore it
+            # unless the finalbody itself raised, returned, or broke out,
+            # in which case its outcome replaces the pending one.
+            saved = (self.error, self.error_msg, self.retval,
+                     self._interrupt)
+            self.error, self.error_msg = [], None
+            self.retval, self._interrupt = None, None
             for tnode in node.finalbody:
                 self.run(tnode)
+            if (len(self.error) == 0 and self.retval is None
+                    and self._interrupt is None):
+                (self.error, self.error_msg, self.retval,
+                 self._interrupt) = saved
 
     def on_raise(self, node):    # ('type', 'inst', 'tback')
         """Raise statement: note difference for python 2 and 3."""
